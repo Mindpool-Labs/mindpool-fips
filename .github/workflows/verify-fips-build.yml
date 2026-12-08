@@ -1,0 +1,30 @@
+name: Verify FIPS 140-3 Build
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify-fips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AWS-LC FIPS build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build golang-go perl
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Record resolved aws-lc-fips-sys module version
+        run: cargo tree --features fips,tls -p aws-lc-fips-sys
+      - name: Test fail-closed non-FIPS paths (locked)
+        run: cargo test --locked --no-default-features --features tls -- --nocapture
+      - name: Clippy with FIPS + TLS features (locked)
+        run: cargo clippy --locked --all-targets --features fips,tls -- -D warnings
+      - name: Test real FIPS 140-3 aws-lc-fips-sys module (locked)
+        run: cargo test --locked --features fips,tls -- --nocapture
