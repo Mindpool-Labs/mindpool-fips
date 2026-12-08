@@ -22,7 +22,7 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - name: Record resolved aws-lc-fips-sys module version
-        run: cargo tree --features fips,tls -p aws-lc-fips-sys
+        run: cargo tree --locked --features fips,tls -i aws-lc-fips-sys
       - name: Test fail-closed non-FIPS paths (locked)
         run: cargo test --locked --no-default-features --features tls -- --nocapture
       - name: Clippy with FIPS + TLS features (locked)
